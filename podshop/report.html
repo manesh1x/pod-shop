@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pod-shop: fund report</title>
+<meta name="description" content="A multi-strategy hedge fund in miniature, run on 33 years of real prices.">
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f4f8;--ink:#14151a;--soft:#5d6170;--line:#dcdee6;--blue:#1912cf;--fill:#1912cf14;--warm:#c2410c;--up:#dfe3ff;--down:#ffe3d1}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101116;--panel:#1a1c24;--ink:#eceef5;--soft:#9ca1b2;--line:#2c2f3b;--blue:#8a93ff;--fill:#8a93ff1f;--warm:#ff9a5c;--up:#262b63;--down:#54290f}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:0 auto;padding:44px 24px 72px}
+h1{font-size:34px;line-height:1.15;letter-spacing:-.025em;margin:0;max-width:24ch}
+.lede{color:var(--soft);max-width:68ch;margin:12px 0 0}
+h2{font-size:20px;letter-spacing:-.01em;margin:56px 0 4px}
+.note{color:var(--soft);font-size:15px;margin:0 0 16px;max-width:72ch}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border-block:1px solid var(--line);margin:32px 0 0}
+.stats div{padding:16px 18px;border-left:1px solid var(--line)}.stats div:first-child{border-left:0;padding-left:0}
+.stats b{display:block;font-size:26px;letter-spacing:-.02em;font-weight:650}.stats span{color:var(--soft);font-size:14px}
+.plot{position:relative}.plot svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.grid line{stroke:var(--line)}text{fill:var(--soft);font-size:12px;font-family:inherit}
+.l{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round}.l2{fill:none;stroke:var(--soft);stroke-width:1.5}
+.area{fill:var(--fill)}.cross{stroke:var(--ink);stroke-width:1}
+.name{fill:var(--ink);font-weight:600;font-size:13px}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.pods{display:grid;grid-template-columns:repeat(5,1fr);gap:22px}
+.pods h3{font-size:15px;margin:0}.pods p{margin:0 0 6px;color:var(--soft);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+table{border-collapse:collapse;width:100%;font-size:14px}th{font-weight:500;color:var(--soft);text-align:right}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.scroll{overflow-x:auto}.months td{padding:5px 6px;font-size:13px}.months .y{font-weight:600}
+.meter{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.meter i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--panel);overflow:hidden}.meter i::before{content:"";display:block;height:100%;width:var(--w);background:var(--blue);border-radius:3px}
+.meter span{color:var(--soft)}
+footer{color:var(--soft);font-size:14px;margin-top:56px;border-top:1px solid var(--line);padding-top:16px;max-width:none}
+a{color:var(--blue)}
+@media(max-width:820px){.stats{grid-template-columns:1fr 1fr}.stats div{padding:12px 0;border-left:0}.pods{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}h1{font-size:28px}text{font-size:22px}.name{font-size:23px}.pods text{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Four strategies, one book, and what the fees leave behind</h1>
+  <p class="lede" id="lede"></p>
+  <div class="stats" id="stats"></div>
+  <h2>Growth of $100 million</h2>
+  <p class="note">The fund before fees, and what an investor kept after paying 2% a year and 20% of gains.</p>
+  <div class="plot" id="growth"></div>
+  <h2>Worst drops</h2>
+  <p class="note">How far the fund was below its best level.</p>
+  <div class="plot" id="under"></div>
+  <h2>Where the return came from</h2>
+  <p class="note">Total return added by each pod, after its share of trading costs. A pod that falls 5% loses half its capital. At 10% it is shut for six months.</p>
+  <div class="pods" id="pods"></div>
+  <div class="two">
+    <section><h2>The book today</h2><p class="note" id="asof"></p><div class="scroll"><table id="book"></table></div></section>
+    <section><h2>Limits</h2><p class="note">How much of each limit the book is using.</p><div id="limits"></div>
+      <h2>Is the risk estimate honest?</h2><p class="note" id="var"></p><div class="scroll"><table id="vartable"></table></div></section>
+  </div>
+  <h2>When markets fell</h2>
+  <p class="note">The fund aims for no exposure to the market, so a crash should not decide its year.</p>
+  <div class="scroll"><table id="crashes"></table></div>
+  <h2>Every month</h2>
+  <p class="note">Return before fees, in percent.</p>
+  <div class="scroll"><table class="months" id="months"></table></div>
+  <footer>Simulated trading on real daily prices for 20 large US stocks. The stocks were chosen after the fact, so every one of them survived, which flatters results. Not investment advice. <a href="https://github.com/manesh1x/pod-shop">Code on GitHub</a></footer>
+</main>
+<script type="module">
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const s=(t,a={},...k)=>{const e=document.createElementNS(NS,t);for(const[x,v]of Object.entries(a))e.setAttribute(x,v);e.append(...k);return e};
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a))e.setAttribute(x,v);e.append(...k);return e};
+const pct=(x,d=1)=>{const t=Math.abs(x*100).toFixed(d);return(x<0&&+t?'\u2212':'')+t+'%'};
+const when=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',year:'numeric'});
+function plot(box,{series,H=300,lo,hi,ticks,fmt,area,label,W=1070,every=5}){
+  const T=14,B=26,L=W<400?34:46,R=label?78:8,n=D.dates.length,x=i=>L+i/(n-1)*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const g=s('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':label||'Chart'}),gr=s('g',{class:'grid'});
+  for(const t of ticks)gr.append(s('line',{x1:L,x2:W-R,y1:y(t),y2:y(t)}),s('text',{x:L-8,y:y(t)+4,'text-anchor':'end'},fmt(t)));
+  let last='';D.dates.forEach((d,i)=>{const yr=d.slice(0,4);if(yr!==last&&i&&yr%every===0)gr.append(s('text',{x:x(i),y:H-6,'text-anchor':'middle'},yr));last=yr});
+  g.append(gr);
+  for(const q of series){const p=q.data.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('L');
+    if(area)g.append(s('path',{class:'area',d:`M${x(0)},${y(0)}L${p}L${x(n-1)},${y(0)}Z`}));
+    g.append(s('path',{class:q.cls||'l',d:'M'+p}));
+    if(q.name)g.append(s('text',{class:'name',x:W-R+8,y:y(q.data[n-1])+4},q.name))}
+  const c=s('line',{class:'cross',y1:T,y2:H-B,visibility:'hidden'});g.append(c);
+  const tip=h('div',{class:'tip',hidden:''});
+  g.addEventListener('pointermove',e=>{const r=g.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*W-L)/(W-L-R)*(n-1))));
+    c.setAttribute('x1',x(i));c.setAttribute('x2',x(i));c.setAttribute('visibility','visible');
+    tip.textContent=when(D.dates[i])+': '+series.map(q=>(q.name?q.name+' ':'')+(q.tip||fmt)(q.data[i])).join(', ');tip.hidden=false;
+    tip.style.left=Math.max(0,Math.min(r.width-tip.offsetWidth,x(i)/W*r.width-tip.offsetWidth/2))+'px'});
+  g.addEventListener('pointerleave',()=>{tip.hidden=true;c.setAttribute('visibility','hidden')});
+  box.append(g,tip)}
+const steps=(a,b,st)=>{const o=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+1e-9;v+=st)o.push(+v.toFixed(6));return o};
+$('lede').textContent=D.lede;
+for(const[v,l]of D.stats)$('stats').append(h('div',{},h('b',{},v),h('span',{},l)));
+const all=[...D.gross,...D.net],lo=Math.min(...all)*.95,hi=Math.max(...all)*1.05;
+const usd=v=>'$'+Math.round(v*100)+'M';
+plot($('growth'),{series:[{data:D.net,cls:'l2',name:'After fees'},{data:D.gross,name:'Before'}],lo,hi,ticks:steps(lo,hi,.2),fmt:usd,label:'Growth of 100 million dollars before and after fees'});
+const dl=Math.min(...D.under)*1.05;
+plot($('under'),{series:[{data:D.under}],H:190,lo:dl,hi:0,ticks:steps(dl,0,.1),fmt:v=>pct(v,0),area:true});
+const ps=D.pods.flatMap(p=>p.curve),pl=Math.min(...ps),ph=Math.max(...ps);
+for(const p of D.pods){const b=h('div',{class:'plot'});$('pods').append(h('div',{},h('h3',{},p.name),h('p',{},p.line),b));
+  plot(b,{series:[{data:p.curve,tip:v=>pct(v)}],W:210,H:160,every:10,lo:pl,hi:ph,ticks:[-.2,0,.2,.4].filter(t=>t>=pl&&t<=ph),fmt:v=>pct(v,0),area:true})}
+const table=(id,head,rows)=>$(id).append(h('thead',{},h('tr',{},...head.map(c=>h('th',{scope:'col'},c)))),h('tbody',{},...rows.map(r=>h('tr',{},...r.map(c=>h('td',{},c))))));
+$('asof').textContent=D.asof;
+table('book',['Stock','Sector','Position','Share of risk'],D.book.map(b=>[b.name,b.sector,pct(b.weight),pct(b.risk,0)]));
+for(const l of D.limits)$('limits').append(h('div',{class:'meter'},h('b',{},l.name),h('span',{},`${l.now} of ${l.cap}`),h('i',{style:`--w:${Math.min(100,l.used*100)}%`})));
+$('var').textContent=D.vartext;
+table('vartable',['Method','Days over','Expected','p-value'],D.var);
+table('crashes',['Period','S&P 500','Fund'],D.crashes.map(c=>[c.name,pct(c.index),pct(c.fund)]));
+const top=Math.max(...D.months.flatMap(m=>m.cells.filter(c=>c!==null).map(Math.abs)));
+$('months').append(h('thead',{},h('tr',{},...['Year','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Total'].map(c=>h('th',{scope:'col'},c)))),
+  h('tbody',{},...D.months.map(m=>h('tr',{},h('td',{class:'y'},m.year),...m.cells.map(c=>{if(c===null)return h('td');const k=Math.min(100,Math.round(Math.abs(c)/top*160));
+    return h('td',{style:`background:color-mix(in srgb,var(--${c<0?'down':'up'}) ${k}%,transparent)`},(c*100).toFixed(1).replace('-','\u2212'))}),h('td',{class:'y'},(m.total*100).toFixed(1).replace('-','\u2212'))))));
+</script>
+</body>
+</html>
