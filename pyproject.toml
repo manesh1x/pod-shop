@@ -1,0 +1,21 @@
+[project]
+name = "pod-shop"
+version = "1.0.0"
+description = "A multi-strategy hedge fund in miniature: pods, risk limits, netting, and investor books"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pandas"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools]
+packages = ["podshop"]
+
+[tool.setuptools.package-data]
+podshop = ["report.html"]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
